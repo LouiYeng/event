@@ -1,14 +1,14 @@
 const express = require('express');
 const { body, query, validationResult } = require('express-validator');
 const Event = require('../models/Event');
-const { protect, authorize, checkOwnership } = require('../middleware/auth');
+const { protect, authorize, checkOwnership, optionalAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
 // @desc    Get all events
 // @route   GET /api/events
 // @access  Public (with optional auth for personalized results)
-router.get('/', [
+router.get('/', optionalAuth, [
   query('page')
     .optional()
     .isInt({ min: 1 })
@@ -216,6 +216,11 @@ router.post('/', protect, authorize('admin', 'employee'), [
 
     // Add organizer to req.body
     req.body.organizer = req.user.id;
+    
+    // Set status to published for development
+    if (!req.body.status) {
+      req.body.status = 'published';
+    }
 
     const event = await Event.create(req.body);
 

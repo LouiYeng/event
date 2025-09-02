@@ -129,8 +129,13 @@ const checkOwnership = (resourceModel, resourceIdParam = 'id') => {
   };
 };
 
-// Rate limiting for sensitive operations
+// Rate limiting for sensitive operations (disabled for development)
 const sensitiveOperationLimit = (req, res, next) => {
+  // Rate limiting disabled for development
+  if (process.env.NODE_ENV === 'development') {
+    return next();
+  }
+  
   // This would typically use Redis or a similar store
   // For now, we'll use a simple in-memory store
   const clientIp = req.ip || req.connection.remoteAddress;
@@ -143,8 +148,13 @@ const sensitiveOperationLimit = (req, res, next) => {
   next();
 };
 
-// Validate API key for external integrations
+// Validate API key for external integrations (relaxed for development)
 const validateApiKey = (req, res, next) => {
+  // Skip API key validation in development
+  if (process.env.NODE_ENV === 'development') {
+    return next();
+  }
+  
   const apiKey = req.headers['x-api-key'];
   
   if (!apiKey) {

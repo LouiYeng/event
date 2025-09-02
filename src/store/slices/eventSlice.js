@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
 
 // Async thunks for event operations
 export const fetchEvents = createAsyncThunk(
@@ -122,9 +122,11 @@ const eventSlice = createSlice({
       })
       .addCase(fetchEvents.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.events = action.payload.events || action.payload;
-        state.totalEvents = action.payload.totalEvents || action.payload.length;
-        state.totalPages = action.payload.totalPages || 1;
+        // Debug API response structure
+        console.log('fetchEvents fulfilled action.payload:', action.payload);
+        state.events = action.payload.data || action.payload.events || action.payload || [];
+        state.totalEvents = action.payload.total || action.payload.count || action.payload.totalEvents || (action.payload.data ? action.payload.data.length : 0);
+        state.totalPages = action.payload.totalPages || Math.ceil(state.totalEvents / 10) || 1;
         state.error = null;
       })
       .addCase(fetchEvents.rejected, (state, action) => {
@@ -138,8 +140,14 @@ const eventSlice = createSlice({
       })
       .addCase(createEvent.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.events.unshift(action.payload);
-        state.totalEvents += 1;
+        // Debug API response structure
+        console.log('createEvent fulfilled action.payload:', action.payload);
+        // Handle different API response structures
+        const newEvent = action.payload.data || action.payload;
+        if (newEvent) {
+          state.events.unshift(newEvent);
+          state.totalEvents += 1;
+        }
         state.error = null;
       })
       .addCase(createEvent.rejected, (state, action) => {
@@ -153,11 +161,15 @@ const eventSlice = createSlice({
       })
       .addCase(updateEvent.fulfilled, (state, action) => {
         state.isLoading = false;
-        const index = state.events.findIndex(event => event._id === action.payload._id);
-        if (index !== -1) {
-          state.events[index] = action.payload;
+        // Handle different API response structures
+        const updatedEvent = action.payload.data || action.payload;
+        if (updatedEvent) {
+          const index = state.events.findIndex(event => event._id === updatedEvent._id);
+          if (index !== -1) {
+            state.events[index] = updatedEvent;
+          }
+          state.currentEvent = updatedEvent;
         }
-        state.currentEvent = action.payload;
         state.error = null;
       })
       .addCase(updateEvent.rejected, (state, action) => {
@@ -186,7 +198,8 @@ const eventSlice = createSlice({
       })
       .addCase(fetchEventById.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.currentEvent = action.payload;
+        // Handle different API response structures
+        state.currentEvent = action.payload.data || action.payload;
         state.error = null;
       })
       .addCase(fetchEventById.rejected, (state, action) => {

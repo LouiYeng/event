@@ -25,21 +25,24 @@ const Dashboard = () => {
   const canCreateEvents = user && (user.role === 'admin' || user.role === 'employee');
   const canAccessReports = user && (user.role === 'admin' || user.role === 'employee');
 
+  // Ensure events is always an array
+  const eventsArray = Array.isArray(events) ? events : [];
+
   // Get upcoming events (next 5)
-  const upcomingEvents = events
+  const upcomingEvents = eventsArray
     .filter(event => new Date(event.date) >= new Date())
     .sort((a, b) => new Date(a.date) - new Date(b.date))
     .slice(0, 5);
 
   // Get recent events (last 5)
-  const recentEvents = events
+  const recentEvents = eventsArray
     .filter(event => new Date(event.date) < new Date())
     .sort((a, b) => new Date(b.date) - new Date(a.date))
     .slice(0, 5);
 
-  const totalEvents = events.length;
-  const upcomingCount = events.filter(event => new Date(event.date) >= new Date()).length;
-  const completedCount = events.filter(event => new Date(event.date) < new Date()).length;
+  const totalEvents = eventsArray.length;
+  const upcomingCount = eventsArray.filter(event => new Date(event.date) >= new Date()).length;
+  const completedCount = eventsArray.filter(event => new Date(event.date) < new Date()).length;
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
