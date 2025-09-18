@@ -323,7 +323,7 @@ const Reports = () => {
           <div className="export-actions">
             <button 
               className="export-btn excel"
-              onClick={() => exportReportData('excel')}
+              onClick={() => exportReportData('csv')}
             >
               <FaFileExcel /> Export to Excel
             </button>

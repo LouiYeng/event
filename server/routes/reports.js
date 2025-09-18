@@ -572,19 +572,43 @@ router.post('/export', protect, authorize('admin', 'employee'), async (req, res,
       });
     }
 
-    // In a real implementation, you would generate the actual file here
-    // For now, we'll return a success message with download instructions
-    
-    const exportInfo = {
-      success: true,
-      message: `Report export initiated in ${format.toUpperCase()} format`,
-      exportId: require('uuid').v4(),
-      estimatedTime: '2-5 minutes',
-      downloadUrl: `/api/reports/download/${require('uuid').v4()}`,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-    };
+    let fileName = `report_${Date.now()}`;
 
-    res.status(200).json(exportInfo);
+    if (format === 'csv') {
+      const { Parser } = require('json2csv');
+      const fields = ['summary.totalEvents', 'summary.upcomingEvents', 'summary.completedEvents', 'summary.totalRevenue', 'summary.totalAttendees'];
+      const opts = { fields };
+      const parser = new Parser(opts);
+      const csv = parser.parse(reportData);
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}.csv"`);
+      res.send(csv);
+    } else if (format === 'json') {
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}.json"`);
+      res.send(JSON.stringify(reportData, null, 2));
+    } else if (format === 'pdf') {
+      const PDFDocument = require('pdfkit');
+      const doc = new PDFDocument();
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}.pdf"`);
+
+      doc.pipe(res);
+
+      doc.fontSize(20).text('Report Export', { align: 'center' });
+      doc.moveDown();
+
+      if (reportData.summary) {
+        doc.fontSize(14).text('Summary:');
+        Object.keys(reportData.summary).forEach(key => {
+          doc.fontSize(12).text(`${key}: ${reportData.summary[key]}`);
+        });
+      }
+
+      doc.end();
+    }
   } catch (error) {
     next(error);
   }
