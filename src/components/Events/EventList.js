@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { fetchEvents } from '../../store/slices/eventSlice';
 import { 
   FaCalendarAlt, 
@@ -18,6 +18,7 @@ import './Events.css';
 
 const EventList = () => {
   const dispatch = useDispatch();
+  const location = useLocation();
   const { events, isLoading } = useSelector((state) => state.events);
   const { user } = useSelector((state) => state.auth);
   const [searchTerm, setSearchTerm] = useState('');
@@ -25,17 +26,25 @@ const EventList = () => {
 
   useEffect(() => {
     dispatch(fetchEvents());
-  }, [dispatch]);
+  }, [dispatch, location.pathname]);
 
   const canManageEvents = user && (user.role === 'admin' || user.role === 'employee');
 
-  const filteredEvents = events.filter(event => {
-    const matchesSearch = event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         event.location.toLowerCase().includes(searchTerm.toLowerCase());
+  // Ensure events is always an array and add safety checks for properties
+  const eventsArray = Array.isArray(events) ? events : [];
+  
+  const filteredEvents = eventsArray.filter(event => {
+    // Safety checks for undefined properties
+    const title = event?.title || '';
+    const location = event?.location || '';
+    const eventDate = event?.date;
+    
+    const matchesSearch = title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         location.toLowerCase().includes(searchTerm.toLowerCase());
     
     if (filterStatus === 'all') return matchesSearch;
-    if (filterStatus === 'upcoming') return matchesSearch && new Date(event.date) >= new Date();
-    if (filterStatus === 'past') return matchesSearch && new Date(event.date) < new Date();
+    if (filterStatus === 'upcoming') return matchesSearch && eventDate && new Date(eventDate) >= new Date();
+    if (filterStatus === 'past') return matchesSearch && eventDate && new Date(eventDate) < new Date();
     
     return matchesSearch;
   });
@@ -125,28 +134,28 @@ const EventList = () => {
         ) : (
           <div className="events-grid">
             {filteredEvents.map(event => (
-              <div key={event._id} className={`event-card ${new Date(event.date) < new Date() ? 'past' : 'upcoming'}`}>
+              <div key={event._id || event.id} className={`event-card ${event.date && new Date(event.date) < new Date() ? 'past' : 'upcoming'}`}>
                 <div className="event-date-badge">
                   <span className="day">
-                    {new Date(event.date).getDate()}
+                    {event.date ? new Date(event.date).getDate() : '?'}
                   </span>
                   <span className="month">
-                    {new Date(event.date).toLocaleDateString('en-US', { month: 'short' })}
+                    {event.date ? new Date(event.date).toLocaleDateString('en-US', { month: 'short' }) : '???'}
                   </span>
                 </div>
 
                 <div className="event-content">
-                  <h3 className="event-title">{event.title}</h3>
-                  <p className="event-description">{event.description}</p>
+                  <h3 className="event-title">{event.title || 'Untitled Event'}</h3>
+                  <p className="event-description">{event.description || 'No description available'}</p>
                   
                   <div className="event-meta">
                     <div className="meta-item">
                       <FaClock />
-                      <span>{formatDate(event.date)}</span>
+                      <span>{event.date ? formatDate(event.date) : 'Date TBD'}</span>
                     </div>
                     <div className="meta-item">
                       <FaMapMarkerAlt />
-                      <span>{event.location}</span>
+                      <span>{event.location || 'Location TBD'}</span>
                     </div>
                     <div className="meta-item">
                       <FaUsers />
@@ -156,17 +165,17 @@ const EventList = () => {
                 </div>
 
                 <div className="event-actions">
-                  <Link to={`/events/${event._id}`} className="action-btn view-btn">
+                  <Link to={`/events/${event._id || event.id}`} className="action-btn view-btn">
                     <FaEye />
                   </Link>
                   
                   {canManageEvents && (
                     <>
-                      <Link to={`/events/edit/${event._id}`} className="action-btn edit-btn">
+                      <Link to={`/events/edit/${event._id || event.id}`} className="action-btn edit-btn">
                         <FaEdit />
                       </Link>
-                      <button 
-                        onClick={() => handleDelete(event._id)}
+                      <button
+                        onClick={() => handleDelete(event._id || event.id)}
                         className="action-btn delete-btn"
                       >
                         <FaTrash />

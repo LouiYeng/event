@@ -47,7 +47,7 @@ function App() {
         try {
           axios.defaults.headers.common['Authorization'] = `Bearer ${savedToken}`;
           const response = await axios.get(
-            `${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/auth/me`
+            `${process.env.REACT_APP_API_URL || 'http://localhost:5001/api'}/auth/me`
           );
           dispatch(setUser(response.data));
         } catch (error) {

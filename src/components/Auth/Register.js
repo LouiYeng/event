@@ -163,7 +163,7 @@ const Register = () => {
               </button>
             </div>
             <small className="password-requirements">
-              Password must be at least 6 characters and contain uppercase, lowercase, and number
+              Password must be at least 6 characters
             </small>
           </div>
 
